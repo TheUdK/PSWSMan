@@ -27,7 +27,7 @@ their options as a `WinRMSessionOption`.
 | --- | --- |
 | `build.ps1` | Entry point for every build and test action. Wraps InvokeBuild. |
 | `manifest.psd1` | Pinned versions of the PowerShell build/test modules (InvokeBuild, Pester, Microsoft.PowerShell.PlatyPS, PSResourceGet, OpenAuthenticode, Obol for the test KDC) and the Python packages the authentication tests need. |
-| `global.json` | Pins the .NET SDK (10.0.x) and selects `Microsoft.Testing.Platform` as the `dotnet test` runner. |
+| `global.json` | Pins the minimum .NET SDK (10.0, `latestMajor` allows 11) and selects `Microsoft.Testing.Platform` as the `dotnet test` runner. |
 | `PSWSMan.slnx` | Solution file listing the three `src/` projects. |
 | `src/PSWSMan/` | The PowerShell module assembly: cmdlets, S.M.A patches, authentication (GSSAPI, SSPI, CredSSP, Basic, certificate), TLS, PSRP session bridge (`WSManPSRPSession.cs`). Compiles against the S.M.A implementation assembly from the `System.Management.Automation` NuGet package. |
 | `src/PSWSMan/Connection/` | The synchronous HTTP transport (`PSWSMan.Connection` namespace): one authenticated socket per `WSManHttpConnection`, a `WSManConnectionPool` handing them out under exclusive leases, and `WinRSShell`/`WinRSReceivePump` driving a WinRS shell with dedicated receive threads. Nothing in this folder may reference S.M.A types so it can be loaded by a plain unit test project. |
@@ -49,7 +49,7 @@ their options as a `WinRMSessionOption`.
 
 ## Prerequisites
 
-- .NET SDK 10.0.x (see `global.json`; `rollForward` is `latestFeature`).
+- .NET SDK 10.0 or newer (see `global.json`; `rollForward` is `latestMajor` so the .NET 11 SDK works too).
 - PowerShell 7.4 or newer to run the module. The build scripts themselves only need 7.2.
 - Network access on first run. The build script downloads the pinned
   PowerShell modules into `output/Modules` via ModuleFast, and `dotnet`
@@ -327,9 +327,10 @@ an elevated shell.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` builds once on Ubuntu, uploads the nupkg, then runs
-`build.ps1 -Task Test -ModuleNupkg` on a matrix of PowerShell 7.4, 7.5 and 7.6
-on Windows, Linux, and macOS on both Apple silicon and Intel. Each test job
+`.github/workflows/ci.yml` builds once on macOS, uploads the nupkg, then runs
+`build.ps1 -Task Test -ModuleNupkg` on PowerShell 7.6 on macOS on both Apple
+silicon and Intel and PowerShell 7.7 on Apple silicon. This fork only targets
+macOS, upstream also tests Windows and Linux. Each test job
 sets up Python for the authentication tests, and the Linux jobs install
 gss-ntlmssp so MIT krb5 can do NTLM. Coverage goes to Codecov. Pushes to `main` and
 tagged releases (`v*`) build in `Release` configuration; pull requests build

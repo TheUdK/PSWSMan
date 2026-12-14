@@ -24,7 +24,8 @@ env:
 jobs:
   build:
     name: build
-    runs-on: ubuntu-latest
+    # This fork only targets macOS, build and test there.
+    runs-on: macos-latest
     permissions:
       contents: read  # Repo checkout
 
@@ -33,6 +34,11 @@ jobs:
       uses: actions/checkout@v7
       with:
         persist-credentials: false
+
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
 
     - name: Build module
       shell: pwsh
@@ -107,30 +113,15 @@ jobs:
       fail-fast: false
       matrix:
         info:
-        - name: PS_7.4_x64_Windows
-          psversion: '7.4.0'
-          os: windows-latest
-        - name: PS_7.4_x64_Linux
-          psversion: '7.4.0'
-          os: ubuntu-latest
-        - name: PS_7.5_x64_Windows
-          psversion: '7.5.0'
-          os: windows-latest
-        - name: PS_7.5_x64_Linux
-          psversion: '7.5.0'
-          os: ubuntu-latest
-        - name: PS_7.6_x64_Windows
-          psversion: '7.6.0'
-          os: windows-latest
-        - name: PS_7.6_x64_Linux
-          psversion: '7.6.0'
-          os: ubuntu-latest
         - name: PS_7.6_arm64_macOS
           psversion: '7.6.0'
           os: macos-latest
         - name: PS_7.6_x64_macOS
           psversion: '7.6.0'
           os: macos-26-intel
+        - name: PS_7.7_arm64_macOS
+          psversion: '7.7.0'
+          os: macos-latest
 
     steps:
     - name: Check out repository
@@ -148,6 +139,8 @@ jobs:
       uses: actions/setup-dotnet@v6
       with:
         global-json-file: global.json
+        # The unit test projects target net8.0, do not rely on the runner image for its runtime.
+        dotnet-version: '8.0.x'
 
     - name: Set up Python
       uses: actions/setup-python@v7

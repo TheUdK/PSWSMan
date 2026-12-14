@@ -191,7 +191,7 @@ internal static class ProviderLibs
         IntPtr handle;
         try
         {
-            handle = assembly is null ? NativeLibrary.Load(lib) : NativeLibrary.Load(lib, assembly, null);
+            handle = LoadNativeLibrary(lib, assembly);
         }
         catch (Exception e) when (e is DllNotFoundException or BadImageFormatException)
         {
@@ -215,6 +215,27 @@ internal static class ProviderLibs
             error = new EntryPointNotFoundException($"{kind} library '{lib}' is missing a required export: {e.Message}", e);
             return false;
         }
+    }
+
+    /// <summary>Loads a native library, retrying once on .NET 11+ outside Windows.</summary>
+    /// <remarks>
+    /// .NET 11 implements <see cref="NativeLibrary.Load(string)"/> in managed code and reads <c>dlerror</c> through
+    /// a separate P/Invoke (dotnet/runtime#121058). The first failed load in a process binds that P/Invoke after
+    /// <c>dlopen</c> failed, which clears the error, so the exception has no reason. The binding is done by then,
+    /// so a second attempt reports the reason. A failed load returns no handle, so there is nothing to release.
+    /// </remarks>
+    private static IntPtr LoadNativeLibrary(string lib, Assembly? assembly)
+    {
+        try
+        {
+            return Load();
+        }
+        catch (DllNotFoundException) when (Environment.Version.Major >= 11 && !OperatingSystem.IsWindows())
+        {
+            return Load();
+        }
+
+        IntPtr Load() => assembly is null ? NativeLibrary.Load(lib) : NativeLibrary.Load(lib, assembly, null);
     }
 
     /// <summary>The loader's own reason for a failure, without the generic diagnostic advice .NET prepends.</summary>

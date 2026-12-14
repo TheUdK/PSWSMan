@@ -102,7 +102,8 @@
 
         PSData = @{
 
-            # Prerelease = 'preview1'
+            # Fork prerelease for PowerShell 7.7 (.NET 11), see LOCAL_PRERELEASE.md.
+            Prerelease = 'net11preview1'
 
             # Tags applied to this module. These help with module discovery in online galleries.
             Tags = @(
